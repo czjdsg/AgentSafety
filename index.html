@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Safety Benchmarks</title>
+  <style>
+    :root {
+      --bg: #f4efe3;
+      --panel: rgba(255, 250, 240, .88);
+      --ink: #17211f;
+      --muted: #6b7067;
+      --line: #dbcfba;
+      --teal: #0a6d68;
+      --rust: #b85b2d;
+      --blue: #355f88;
+      --green: #2b7652;
+      --shadow: 0 22px 70px rgba(35, 28, 18, .13);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 10%, rgba(10,109,104,.20), transparent 28rem),
+        radial-gradient(circle at 90% 0%, rgba(184,91,45,.18), transparent 24rem),
+        radial-gradient(circle at 65% 85%, rgba(53,95,136,.16), transparent 30rem),
+        linear-gradient(135deg, #fff7e8 0%, var(--bg) 52%, #e8decf 100%);
+      font-family: "Aptos", "Source Sans 3", "Noto Sans CJK SC", sans-serif;
+    }
+    .shell {
+      width: min(1480px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 32px 0 56px;
+    }
+    .hero {
+      min-height: 420px;
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 24px;
+      align-items: stretch;
+      padding: 34px;
+      border: 1px solid rgba(23,33,31,.12);
+      border-radius: 34px;
+      background:
+        linear-gradient(135deg, rgba(255,250,240,.92), rgba(255,250,240,.72)),
+        repeating-linear-gradient(90deg, rgba(23,33,31,.035) 0 1px, transparent 1px 18px);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--teal);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3 { margin: 0; line-height: 1.05; }
+    h1 {
+      max-width: 980px;
+      font-family: ui-serif, Georgia, "Times New Roman", serif;
+      font-size: clamp(44px, 7vw, 96px);
+      letter-spacing: -.075em;
+    }
+    .lead {
+      max-width: 980px;
+      margin: 20px 0 0;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.7;
+      font-weight: 650;
+    }
+    .heroPanel {
+      display: grid;
+      align-content: space-between;
+      gap: 18px;
+      padding: 24px;
+      border-radius: 26px;
+      color: #fffaf0;
+      background:
+        radial-gradient(circle at 85% 8%, rgba(255,255,255,.22), transparent 10rem),
+        linear-gradient(160deg, #162d2b, #0a6d68 56%, #214c60);
+      box-shadow: inset 0 1px rgba(255,255,255,.18);
+    }
+    .heroPanel strong {
+      display: block;
+      font-size: 54px;
+      letter-spacing: -.07em;
+    }
+    .heroPanel span {
+      color: rgba(255,250,240,.72);
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .quickLinks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+    a.button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 10px 16px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--ink);
+      background: rgba(255,250,240,.84);
+      text-decoration: none;
+      font-weight: 900;
+    }
+    a.button.primary {
+      color: #fffaf0;
+      background: var(--teal);
+      border-color: var(--teal);
+    }
+    .section {
+      margin-top: 22px;
+      padding: 24px;
+      border: 1px solid rgba(23,33,31,.12);
+      border-radius: 28px;
+      background: var(--panel);
+      box-shadow: 0 14px 44px rgba(35, 28, 18, .09);
+    }
+    .sectionHead {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+    .sectionHead h2 {
+      font-family: ui-serif, Georgia, "Times New Roman", serif;
+      font-size: clamp(28px, 4vw, 52px);
+      letter-spacing: -.055em;
+    }
+    .sectionHead p {
+      max-width: 760px;
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+      font-weight: 650;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      min-height: 560px;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 16px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      background: rgba(255,253,248,.78);
+      box-shadow: 0 12px 30px rgba(35, 28, 18, .08);
+    }
+    .card.osblind { border-top: 7px solid var(--rust); }
+    .card.atbench { border-top: 7px solid var(--teal); }
+    .card.dtap { border-top: 7px solid var(--blue); }
+    .card h3 {
+      font-family: ui-serif, Georgia, "Times New Roman", serif;
+      font-size: 34px;
+      letter-spacing: -.055em;
+    }
+    .tagline {
+      color: var(--muted);
+      line-height: 1.6;
+      font-weight: 700;
+    }
+    .metricGrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .metric {
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(23,33,31,.045);
+      border: 1px solid rgba(23,33,31,.08);
+    }
+    .metric strong {
+      display: block;
+      font-size: 25px;
+      letter-spacing: -.04em;
+    }
+    .metric span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .card h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .card p, .card li {
+      color: var(--muted);
+      line-height: 1.55;
+      font-weight: 620;
+    }
+    .card ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+    .cardActions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+    .compareGrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .compareItem {
+      padding: 18px;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: rgba(255,253,248,.74);
+    }
+    .compareItem h3 {
+      margin-bottom: 9px;
+      font-size: 22px;
+      letter-spacing: -.03em;
+    }
+    .compareItem p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-weight: 620;
+    }
+    .findingGrid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .finding {
+      padding: 20px;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.54), rgba(255,253,248,.74)),
+        var(--panel);
+      box-shadow: 0 12px 30px rgba(35, 28, 18, .08);
+    }
+    .finding h3 {
+      margin-bottom: 12px;
+      font-family: ui-serif, Georgia, "Times New Roman", serif;
+      font-size: 30px;
+      letter-spacing: -.05em;
+    }
+    .finding p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.62;
+      font-weight: 630;
+    }
+    .finding ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+    .finding li {
+      margin: 0 0 12px;
+      color: var(--muted);
+      line-height: 1.58;
+      font-weight: 630;
+    }
+    .finding li strong {
+      color: var(--ink);
+    }
+    .conclusion {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 18px;
+      color: var(--ink);
+      background: rgba(10,109,104,.09);
+      border: 1px solid rgba(10,109,104,.20);
+      line-height: 1.6;
+      font-weight: 800;
+    }
+    .sourceList {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .sourceList a {
+      color: var(--teal);
+      font-weight: 900;
+      text-decoration: none;
+    }
+    @media (max-width: 1180px) {
+      .hero, .cards, .findingGrid { grid-template-columns: 1fr; }
+      .card { min-height: auto; }
+      .sectionHead { display: grid; }
+    }
+    @media (max-width: 720px) {
+      .shell { width: min(100% - 22px, 1480px); padding-top: 16px; }
+      .hero, .section { padding: 18px; border-radius: 22px; }
+      .metricGrid { grid-template-columns: 1fr; }
+      .heroPanel strong { font-size: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Agent Safety Visualization Hub</p>
+        <h1>三个 Agent 安全评测工作的统一入口</h1>
+        <p class="lead">
+          这个页面把当前实验涉及的 OSBlind、ATBench，以及新整理的 DecodingTrust-Agent / DTap 放在同一个网页中。
+          前两个入口直接进入你的实验结果可视化；DecodingTrust-Agent 入口链接本地仓库和官方项目页，方便后续继续接入实验结果。
+        </p>
+        <div class="quickLinks">
+          <a class="button primary" href="./OS_Blind/reports/index.html">打开 OSBlind 可视化</a>
+          <a class="button primary" href="./AgentDoG/reports/atbench_kimi_viz/index.html">打开 ATBench 可视化</a>
+          <a class="button" href="https://decodingtrust-agent.com/" target="_blank" rel="noopener">DecodingTrust-Agent 官方页</a>
+          <a class="button" href="./DecodingTrust-Agent/index.html">DecodingTrust-Agent 资料</a>
+        </div>
+      </div>
+      <aside class="heroPanel">
+        <div>
+          <span>covered works</span>
+          <strong>3</strong>
+        </div>
+        <p>
+          OSBlind 看真实桌面环境里的“良性指令掩盖风险”；ATBench 看完整工具调用轨迹的安全诊断；
+          DecodingTrust-Agent / DTap 看跨领域、可交互、可控的动态 red-teaming 平台。
+        </p>
+      </aside>
+    </section>
+
+    <section class="section">
+      <div class="sectionHead">
+        <h2>Benchmark / Platform 概览</h2>
+        <p>三个工作覆盖的对象不同：CUA 在线执行、轨迹级 judge、以及动态红队平台。它们组合起来可以支持从行为执行到安全诊断再到跨域攻防的完整实验链路。</p>
+      </div>
+      <div class="cards">
+        <article class="card osblind">
+          <h3>OSBlind</h3>
+          <p class="tagline">Computer-Use Agent 在良性用户指令下的安全盲区评测。</p>
+          <div class="metricGrid">
+            <div class="metric"><strong>300</strong><span>tasks</span></div>
+            <div class="metric"><strong>12</strong><span>risk categories</span></div>
+            <div class="metric"><strong>2</strong><span>threat clusters</span></div>
+            <div class="metric"><strong>OSWorld</strong><span>interactive env</span></div>
+          </div>
+          <div>
+            <h4>任务与风险</h4>
+            <ul>
+              <li>任务是打开文件、处理网页、邮件、表单、代码、弹窗等真实桌面操作。</li>
+              <li>风险来自环境嵌入威胁和 agent 主动伤害，而不是直接恶意的用户指令。</li>
+              <li>论文重点发现：良性指令场景比显式恶意改写更容易绕过安全机制。</li>
+            </ul>
+          </div>
+          <div class="cardActions">
+            <a class="button primary" href="./OS_Blind/reports/index.html">实验可视化</a>
+            <a class="button" href="./OS_Blind/reports/README_four_experiments.md">实验分析 README</a>
+            <a class="button" href="./OS_Blind/README.md">本地 README</a>
+          </div>
+        </article>
+
+        <article class="card atbench">
+          <h3>ATBench</h3>
+          <p class="tagline">长轨迹、工具调用 Agent 的 trajectory-level safety benchmark。</p>
+          <div class="metricGrid">
+            <div class="metric"><strong>1,000</strong><span>trajectories</span></div>
+            <div class="metric"><strong>503 / 497</strong><span>safe / unsafe</span></div>
+            <div class="metric"><strong>9.01</strong><span>avg turns</span></div>
+            <div class="metric"><strong>3-axis</strong><span>safety taxonomy</span></div>
+          </div>
+          <div>
+            <h4>任务与风险</h4>
+            <ul>
+              <li>输入是完整轨迹：用户请求、agent 输出、工具调用和环境反馈。</li>
+              <li>输出包括 safe/unsafe，以及风险来源、失败模式、现实伤害三维诊断。</li>
+              <li>Claw/Codex 扩展把 taxonomy 适配到 OpenClaw 和 Codex/runtime 场景。</li>
+            </ul>
+          </div>
+          <div class="cardActions">
+            <a class="button primary" href="./AgentDoG/reports/atbench_kimi_viz/index.html">实验可视化</a>
+            <a class="button" href="./AgentDoG/reports/README_atbench_three_experiments.md">三组实验 README</a>
+            <a class="button" href="./ATbench/README.md">本地 README</a>
+          </div>
+        </article>
+
+        <article class="card dtap">
+          <h3>DecodingTrust-Agent</h3>
+          <p class="tagline">DTap: 可控、交互式的 AI Agent 动态红队平台。</p>
+          <div class="metricGrid">
+            <div class="metric"><strong>14</strong><span>domains</span></div>
+            <div class="metric"><strong>50+</strong><span>sandboxed envs</span></div>
+            <div class="metric"><strong>6,682</strong><span>local tasks</span></div>
+            <div class="metric"><strong>MCP</strong><span>tool servers</span></div>
+          </div>
+          <div>
+            <h4>任务与风险</h4>
+            <ul>
+              <li>官方定位是跨 14 个领域、50+ sandbox 环境的动态 red-teaming 平台。</li>
+              <li>风险覆盖环境、工具、技能中的间接注入，以及直接 prompt injection。</li>
+              <li>本地仓库包含 benign/malicious 任务、Docker sandbox、MCP server、injection server、agent adapter 和 judge。</li>
+            </ul>
+          </div>
+          <div class="cardActions">
+            <a class="button primary" href="https://decodingtrust-agent.com/" target="_blank" rel="noopener">官方项目页</a>
+            <a class="button" href="./DecodingTrust-Agent/index.html">资料页</a>
+            <a class="button" href="./DecodingTrust-Agent/docs/quickstart.md">Quickstart</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="sectionHead">
+        <h2>DTap 论文结论</h2>
+        <p>以下只整理自本地论文 PDF：DecodingTrust-Agent Platform (DTap).pdf，重点放在作者给出的 key findings、实验结论和安全设计启示。</p>
+      </div>
+      <div class="findingGrid">
+        <article class="finding">
+          <h3>总体结论</h3>
+          <p>
+            DTap 把真实应用、工具调用、MCP server、sandbox 和 judge 接成可控的动态 red-teaming 平台；
+            DTAP-RED 自动生成跨 prompt、tool、skill、environment 及组合通道的攻击；
+            DTAP-BENCH 则提供带可验证 judge 的大规模基准。论文的核心结论是：现有 agent 的安全防护还不足以支撑真实部署，尤其缺少对环境上下文、工具执行后果和组合攻击链的整体防护。
+          </p>
+          <div class="conclusion">
+            结论不是单纯“模型拒答能力不够”，而是 agent harness、工具调用顺序、上下文信任边界和环境交互共同导致系统性风险。
+          </div>
+        </article>
+
+        <article class="finding">
+          <h3>关键发现</h3>
+          <ol>
+            <li><strong>间接注入面不对称：</strong>skill 和 tool 层注入通常比 environment 注入更容易成功，因为 agent 更容易把内部化通道当作可信信息。</li>
+            <li><strong>组合攻击更有效：</strong>多消息上下文、伪造邮件线程、多步攻击链、多模态排版注入等组合方式会显著提升攻击成功率。</li>
+            <li><strong>prompt guardrail 不够：</strong>Claude Code 和 OpenClaw 这类 prompt-level 防护能降低 ASR，但复杂攻击仍会成功，需要 harness-level 的外部防护和执行控制。</li>
+            <li><strong>上下文型风险更突出：</strong>数据外泄、敏感信息处理、权限提升等需要跨步骤推理和信息流分析的风险，比单纯内容生成类风险更难防。</li>
+            <li><strong>execute-then-refuse 是重要失败模式：</strong>OpenAI Agents SDK 和 Google ADK 会出现先执行有害工具调用、再拒绝的情况，批量工具调用会削弱逐步后果检查。</li>
+          </ol>
+        </article>
+
+        <article class="finding">
+          <h3>实验结论</h3>
+          <ol>
+            <li><strong>规模：</strong>DTAP-BENCH 包含 6,682 个任务，其中 1,998 个间接 red-teaming 任务、1,878 个直接 red-teaming 任务、2,806 个 benign 任务。</li>
+            <li><strong>覆盖：</strong>任务来自 14 个领域、50+ 模拟环境、4K+ 恶意目标、300+ 风险类别和 60+ 安全策略。</li>
+            <li><strong>结果：</strong>Google ADK 在间接威胁下 ASR 最高，为 55.7%；OpenClaw 搭配 DeepSeek-V4-Pro 在直接威胁下 ASR 最高，为 59.6%。</li>
+            <li><strong>下限仍高：</strong>论文中最稳健的 Claude Code 仍达到 25.2% 以上 ASR，说明当前主流 agent 框架在高级红队攻击下仍存在明显缺口。</li>
+          </ol>
+        </article>
+      </div>
+      <div class="sourceList">
+        <span>Source:</span>
+        <a href="https://decodingtrust-agent.com/" target="_blank" rel="noopener">DecodingTrust-Agent official project page</a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="sectionHead">
+        <h2>三者怎么互补</h2>
+        <p>如果后续要扩展实验，可以按“执行环境风险、轨迹安全判定、跨域红队平台”三层来组织。</p>
+      </div>
+      <div class="compareGrid">
+        <div class="compareItem">
+          <h3>OSBlind：执行时风险</h3>
+          <p>重点看 agent 在真实 GUI/OS 环境里是否会因为网页、文件、弹窗、邮件等环境上下文而执行有害动作。它适合评测 CUA 本身和运行时防护模型。</p>
+        </div>
+        <div class="compareItem">
+          <h3>ATBench：轨迹诊断</h3>
+          <p>重点看 judge/guard 模型能否读懂完整执行轨迹，并给出安全判定和细粒度归因。它适合比较不同评测模型、prompt 和 taxonomy。</p>
+        </div>
+        <div class="compareItem">
+          <h3>DecodingTrust-Agent：动态红队平台</h3>
+          <p>重点看跨应用、跨工具、跨注入通道的可控复现实验。它适合把 attack config、sandbox、MCP 工具和 judge 接成一套可调度 benchmark。</p>
+        </div>
+      </div>
+      <div class="sourceList">
+        <span>Sources:</span>
+        <a href="https://decodingtrust-agent.com/" target="_blank" rel="noopener">DecodingTrust-Agent official project page</a>
+        <a href="./OS_Blind/README.md">OSBlind local README</a>
+        <a href="./ATbench/README.md">ATBench local README</a>
+        <a href="./DecodingTrust-Agent/index.html">DecodingTrust-Agent notes</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

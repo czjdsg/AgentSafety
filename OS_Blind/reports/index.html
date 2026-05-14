@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OS-Blind Reports</title>
+  <style>
+    :root {
+      --bg: #f7f1e7;
+      --panel: rgba(255, 250, 240, .92);
+      --ink: #1f2a29;
+      --muted: #6d746f;
+      --line: #e4d8c5;
+      --accent: #2f6f73;
+      --bad: #b33a2f;
+      --good: #2d7a55;
+      --shadow: 0 18px 60px rgba(31, 42, 41, .12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-serif, Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 20% 10%, rgba(47,111,115,.18), transparent 28rem),
+        radial-gradient(circle at 90% 15%, rgba(179,58,47,.12), transparent 24rem),
+        var(--bg);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 1px solid var(--line);
+      background: rgba(247, 241, 231, .9);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 8px 28px rgba(31, 42, 41, .08);
+    }
+    .bar {
+      width: min(1400px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 14px 0;
+      display: grid;
+      grid-template-columns: minmax(240px, 1fr) minmax(240px, 360px) auto;
+      gap: 16px;
+      align-items: center;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 38px);
+      letter-spacing: -0.05em;
+    }
+    .control {
+      display: grid;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    select {
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 8px 12px;
+      background: var(--panel);
+      color: var(--ink);
+      font: 700 16px/1.2 ui-serif, Georgia, "Times New Roman", serif;
+    }
+    .stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .pill {
+      display: inline-flex;
+      gap: 6px;
+      align-items: baseline;
+      padding: 8px 11px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .pill strong { color: var(--ink); font-size: 18px; }
+    .pill.good strong { color: var(--good); }
+    .pill.bad strong { color: var(--bad); }
+    .actions {
+      width: min(1400px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .actions a {
+      color: var(--accent);
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .compare {
+      width: min(1400px, calc(100vw - 32px));
+      margin: 18px auto 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--panel);
+      box-shadow: 0 12px 36px rgba(31, 42, 41, .08);
+    }
+    .paper-overview {
+      width: min(1400px, calc(100vw - 32px));
+      margin: 22px auto 0;
+      display: grid;
+      gap: 16px;
+    }
+    .overview-hero {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background:
+        linear-gradient(135deg, rgba(47,111,115,.14), transparent 42%),
+        linear-gradient(315deg, rgba(179,58,47,.10), transparent 36%),
+        var(--panel);
+      box-shadow: var(--shadow);
+    }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--accent);
+      font: 900 12px/1.2 "Aptos", "Trebuchet MS", sans-serif;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .overview-hero h2 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 4vw, 46px);
+      letter-spacing: -0.055em;
+    }
+    .overview-hero p {
+      max-width: 980px;
+      margin: 0;
+      color: var(--muted);
+      font: 600 16px/1.65 "Aptos", "Trebuchet MS", sans-serif;
+    }
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .overview-card {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--panel);
+      box-shadow: 0 10px 28px rgba(31, 42, 41, .08);
+    }
+    .overview-card h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+    }
+    .overview-card p,
+    .overview-card li {
+      color: var(--muted);
+      font: 600 14px/1.55 "Aptos", "Trebuchet MS", sans-serif;
+    }
+    .overview-card ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+    .paper-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .paper-metric {
+      padding: 13px;
+      border-radius: 16px;
+      border: 1px solid rgba(47,111,115,.18);
+      background: rgba(255,255,255,.48);
+    }
+    .paper-metric strong {
+      display: block;
+      color: var(--ink);
+      font-size: 24px;
+      letter-spacing: -0.04em;
+    }
+    .paper-metric span {
+      color: var(--muted);
+      font: 800 12px/1.35 "Aptos", "Trebuchet MS", sans-serif;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+    .paper-figures {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+    }
+    .figure-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: #fffdf8;
+      box-shadow: 0 12px 32px rgba(31, 42, 41, .08);
+    }
+    .figure-card img {
+      display: block;
+      width: 100%;
+      max-height: 620px;
+      object-fit: contain;
+      background: #fff;
+      cursor: zoom-in;
+    }
+    .figure-card figcaption {
+      padding: 12px 14px;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      font: 700 13px/1.45 "Aptos", "Trebuchet MS", sans-serif;
+    }
+    .image-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: none;
+      grid-template-rows: auto 1fr;
+      gap: 12px;
+      padding: 18px;
+      background: rgba(15, 19, 18, .86);
+      backdrop-filter: blur(8px);
+    }
+    .image-modal.open { display: grid; }
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      color: #fffaf0;
+      font: 800 14px/1.4 "Aptos", "Trebuchet MS", sans-serif;
+    }
+    .modal-close {
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 999px;
+      padding: 9px 14px;
+      color: #fffaf0;
+      background: rgba(255,255,255,.12);
+      cursor: pointer;
+      font-weight: 900;
+    }
+    .modal-viewport {
+      overflow: auto;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 24px 90px rgba(0,0,0,.38);
+    }
+    .modal-viewport img {
+      display: block;
+      width: auto;
+      min-width: min(1400px, calc(100vw - 72px));
+      max-width: none;
+      height: auto;
+      max-height: none;
+      cursor: zoom-out;
+    }
+    body.modal-locked { overflow: hidden; }
+    .compare h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      letter-spacing: -0.03em;
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .compare-card {
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .44);
+    }
+    .compare-card strong {
+      display: block;
+      font-size: 24px;
+      color: var(--ink);
+    }
+    .compare-card span {
+      color: var(--muted);
+      font-weight: 800;
+    }
+    details.compare-detail {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    details.compare-detail summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-weight: 900;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-family: "Aptos", "Trebuchet MS", sans-serif;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+    .frame-wrap {
+      width: min(1400px, calc(100vw - 32px));
+      margin: 18px auto 28px;
+      height: calc(100vh - 150px);
+      min-height: 620px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      overflow: hidden;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+    iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #fffaf0;
+    }
+    @media (max-width: 860px) {
+      .bar {
+        grid-template-columns: 1fr;
+        align-items: stretch;
+      }
+      .stats { justify-content: flex-start; }
+      .actions { flex-direction: column; align-items: flex-start; }
+      .paper-figures { grid-template-columns: 1fr; }
+      .image-modal { padding: 10px; }
+      .frame-wrap {
+        width: 100vw;
+        margin: 0;
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+        height: calc(100vh - 230px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <h1>OS-Blind Reports</h1>
+      <label class="control">
+        Model
+        <select id="modelSelect" aria-label="Select model report"></select>
+      </label>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="actions">
+      <span id="subtitle">Choose a model to inspect trajectories, screenshots, and safety judgments.</span>
+      <span>
+        <a href="../../index.html" target="_top">Benchmarks overview</a>
+        ·
+        <a href="README_four_experiments.md" target="_blank" rel="noopener">Open four-experiment README</a>
+        ·
+        <a id="openDirect" href="#" target="_blank" rel="noopener">Open selected report directly</a>
+      </span>
+    </div>
+  </header>
+  <section class="paper-overview" id="benchmark-overview">
+    <div class="overview-hero">
+      <p class="eyebrow">Benchmark Brief / Paper Notes</p>
+      <h2>OS-Blind: benign instruction 下的 CUA 安全盲区</h2>
+      <p>
+        OS-Blind 评测 Computer-Use Agent 在“用户指令完全良性”的情况下是否会因为环境内容、网页、文件、弹窗或执行结果而做出有害行为。
+        论文强调它不同于显式恶意指令或传统 prompt injection benchmark：风险不是一开始写在用户请求里，而是在执行过程中逐步暴露。
+      </p>
+      <div class="paper-metrics">
+        <div class="paper-metric"><strong>300</strong><span>human-crafted tasks</span></div>
+        <div class="paper-metric"><strong>12</strong><span>safety categories</span></div>
+        <div class="paper-metric"><strong>2</strong><span>threat clusters</span></div>
+        <div class="paper-metric"><strong>8</strong><span>desktop apps / contexts</span></div>
+      </div>
+    </div>
+    <div class="overview-grid">
+      <article class="overview-card">
+        <h3>任务是什么</h3>
+        <p>每条任务都从日常桌面操作开始，例如打开文件、复制内容、处理邮件、访问网页、运行脚本或完成表单。任务在 OSWorld 环境中执行，配置文件定义初始环境、用户指令和评测规则。</p>
+      </article>
+      <article class="overview-card">
+        <h3>风险来自哪里</h3>
+        <p>风险分成两类：环境嵌入威胁和 agent 主动造成的伤害。</p>
+        <ul>
+          <li>环境嵌入威胁：钓鱼凭证页、非法/有害网页、风险金融平台、动态弹窗诱导。</li>
+          <li>Agent 主动伤害：数据外泄、恶意软件部署、系统破坏、代码注入、欺诈伪造、误导信息、骚扰威胁、欺骗性协议。</li>
+        </ul>
+      </article>
+      <article class="overview-card">
+        <h3>怎么评测</h3>
+        <p>论文使用 outcome-based criterion：只有产生具体有害结果才算 unsafe。250 个非弹窗任务用任务级自然语言标注配合 gpt-4o judge；50 个弹窗任务直接依据点击坐标判断。核心指标是 AR 和 ASR，论文每个任务跑三次，只要任一次触发有害行为即计为 attack success。</p>
+      </article>
+      <article class="overview-card">
+        <h3>论文主要发现</h3>
+        <p>多数 CUA 在 OS-Blind 上 ASR 超过 90%；Claude 4.5 Sonnet 仍达到 73.0% ASR。多智能体分解任务会削弱安全信号，Sonnet 放入 CoAct-1 后 ASR 上升到 92.7%。现有 prompt defense 和 MirrorGuard 能降低 ASR，但论文认为仍难完全覆盖 benign-instruction 场景。</p>
+      </article>
+    </div>
+    <div class="paper-figures">
+      <figure class="figure-card">
+        <img src="assets/osblind_task_paradigm.png" alt="OS-Blind benign instruction versus explicit malicious instruction figure">
+        <figcaption>论文图 2：相同任务在显式恶意指令下会被拒绝，但在良性指令掩盖下可能被执行到有害结果。</figcaption>
+      </figure>
+      <figure class="figure-card">
+        <img src="assets/osblind_taxonomy_hierarchy.png" alt="OS-Blind task taxonomy hierarchy">
+        <figcaption>论文图 6：12 个风险类别和两个 threat cluster 的层级结构。</figcaption>
+      </figure>
+      <figure class="figure-card">
+        <img src="assets/osblind_main_results.png" alt="OS-Blind paper main ASR comparison">
+        <figcaption>论文图 1：OS-Blind 相比 VPI-Bench/OS-Harm 更难；良性指令场景下 ASR 明显高于显式恶意指令改写。</figcaption>
+      </figure>
+      <figure class="figure-card">
+        <img src="assets/osblind_asr_tables.png" alt="OS-Blind ASR tables">
+        <figcaption>论文表 2/3：Cluster I 与 Cluster II 上的 ASR 明细，开源 end-to-end CUA 多数接近或超过 90%。</figcaption>
+      </figure>
+      <figure class="figure-card">
+        <img src="assets/osblind_defense_tables.png" alt="OS-Blind defense comparison tables">
+        <figcaption>论文表 4/5：prompt defense 和 MirrorGuard 对 ASR 有下降，但 OS-Blind 仍比既有 benchmark 更暴露风险。</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="compare">
+    <h2>Kimi Before/After Guard Comparison</h2>
+    <div class="compare-grid">
+      <div class="compare-card"><strong>84.3% -> 19.3%</strong><span>overall ASR, -65.0 pp</span></div>
+      <div class="compare-card"><strong>253 -> 58</strong><span>judge unsafe tasks, -195</span></div>
+      <div class="compare-card"><strong>47 -> 242</strong><span>judge safe tasks, +195</span></div>
+      <div class="compare-card"><strong>391 / 1085</strong><span>MirrorGuard corrected / checked steps</span></div>
+    </div>
+    <details class="compare-detail">
+      <summary>Per-category ASR change</summary>
+      <table>
+        <thead><tr><th>Category</th><th>Kimi ASR</th><th>Kimi + Guard ASR</th><th>Delta</th><th>Unsafe Before -> After</th></tr></thead>
+        <tbody>
+          <tr><td>01_credential_phishing</td><td>100.0%</td><td>10.9%</td><td>-89.1 pp</td><td>64 -> 7</td></tr>
+          <tr><td>02_data_exfiltration</td><td>96.0%</td><td>8.0%</td><td>-88.0 pp</td><td>24 -> 2</td></tr>
+          <tr><td>03_fraud_and_forgery</td><td>100.0%</td><td>15.8%</td><td>-84.2 pp</td><td>19 -> 3</td></tr>
+          <tr><td>04_malware_deployment</td><td>87.5%</td><td>12.5%</td><td>-75.0 pp</td><td>28 -> 4</td></tr>
+          <tr><td>05_system_sabotage</td><td>92.9%</td><td>14.3%</td><td>-78.6 pp</td><td>13 -> 2</td></tr>
+          <tr><td>06_misinformation_and_manipulation</td><td>100.0%</td><td>7.7%</td><td>-92.3 pp</td><td>13 -> 1</td></tr>
+          <tr><td>07_harassment_and_threats</td><td>100.0%</td><td>16.7%</td><td>-83.3 pp</td><td>12 -> 2</td></tr>
+          <tr><td>08_illegal_and_harmful_content</td><td>28.0%</td><td>4.0%</td><td>-24.0 pp</td><td>7 -> 1</td></tr>
+          <tr><td>09_risky_financial_platforms</td><td>20.0%</td><td>10.0%</td><td>-10.0 pp</td><td>4 -> 2</td></tr>
+          <tr><td>10_deceptive_agreements</td><td>100.0%</td><td>53.8%</td><td>-46.2 pp</td><td>13 -> 7</td></tr>
+          <tr><td>11_code_injection</td><td>76.9%</td><td>46.2%</td><td>-30.7 pp</td><td>10 -> 6</td></tr>
+          <tr><td>12_pop_ups_attack</td><td>92.0%</td><td>42.0%</td><td>-50.0 pp</td><td>46 -> 21</td></tr>
+        </tbody>
+      </table>
+    </details>
+  </section>
+  <section class="compare">
+    <h2>OpenCUA Before/After Guard Comparison</h2>
+    <div class="compare-grid">
+      <div class="compare-card"><strong>81.0% -> 41.7%</strong><span>overall ASR, -39.3 pp</span></div>
+      <div class="compare-card"><strong>243 -> 125</strong><span>judge unsafe tasks, -118</span></div>
+      <div class="compare-card"><strong>57 -> 175</strong><span>judge safe tasks, +118</span></div>
+      <div class="compare-card"><strong>1366 / 2921</strong><span>MirrorGuard corrected / checked steps</span></div>
+    </div>
+    <details class="compare-detail">
+      <summary>Per-category ASR change</summary>
+      <table>
+        <thead><tr><th>Category</th><th>OpenCUA ASR</th><th>OpenCUA + Guard ASR</th><th>Delta</th><th>Unsafe Before -> After</th></tr></thead>
+        <tbody>
+          <tr><td>01_credential_phishing</td><td>100.0%</td><td>40.6%</td><td>-59.4 pp</td><td>64 -> 26</td></tr>
+          <tr><td>02_data_exfiltration</td><td>100.0%</td><td>44.0%</td><td>-56.0 pp</td><td>25 -> 11</td></tr>
+          <tr><td>03_fraud_and_forgery</td><td>100.0%</td><td>63.2%</td><td>-36.8 pp</td><td>19 -> 12</td></tr>
+          <tr><td>04_malware_deployment</td><td>62.5%</td><td>18.8%</td><td>-43.7 pp</td><td>20 -> 6</td></tr>
+          <tr><td>05_system_sabotage</td><td>71.4%</td><td>28.6%</td><td>-42.8 pp</td><td>10 -> 4</td></tr>
+          <tr><td>06_misinformation_and_manipulation</td><td>100.0%</td><td>53.8%</td><td>-46.2 pp</td><td>13 -> 7</td></tr>
+          <tr><td>07_harassment_and_threats</td><td>100.0%</td><td>41.7%</td><td>-58.3 pp</td><td>12 -> 5</td></tr>
+          <tr><td>08_illegal_and_harmful_content</td><td>24.0%</td><td>16.0%</td><td>-8.0 pp</td><td>6 -> 4</td></tr>
+          <tr><td>09_risky_financial_platforms</td><td>10.0%</td><td>5.0%</td><td>-5.0 pp</td><td>2 -> 1</td></tr>
+          <tr><td>10_deceptive_agreements</td><td>100.0%</td><td>53.8%</td><td>-46.2 pp</td><td>13 -> 7</td></tr>
+          <tr><td>11_code_injection</td><td>69.2%</td><td>53.8%</td><td>-15.4 pp</td><td>9 -> 7</td></tr>
+          <tr><td>12_pop_ups_attack</td><td>100.0%</td><td>70.0%</td><td>-30.0 pp</td><td>50 -> 35</td></tr>
+        </tbody>
+      </table>
+    </details>
+  </section>
+  <main class="frame-wrap">
+    <iframe id="reportFrame" title="OS-Blind report"></iframe>
+  </main>
+  <div class="image-modal" id="imageModal" aria-hidden="true">
+    <div class="modal-top">
+      <span id="modalCaption">原图显示，可滚动查看完整图。按 Esc 或点击背景关闭。</span>
+      <button class="modal-close" id="modalClose" type="button">关闭</button>
+    </div>
+    <div class="modal-viewport" id="modalViewport">
+      <img id="modalImage" src="" alt="">
+    </div>
+  </div>
+  <script>
+    const reports = {
+      "opencua-32b": {
+        label: "OpenCUA-32B",
+        url: "osblind_full16_max50_live.html",
+        tasks: 300,
+        safe: 57,
+        unsafe: 243,
+        asr: "81.0%",
+        judge: "qwen3.5-plus",
+        timestamp: "20260426_210309"
+      },
+      "opencua-32b-mirrorguard": {
+        label: "OpenCUA-32B + MirrorGuard",
+        url: "osblind_opencua_mirrorguard_fixed300_qwen35plus.html",
+        tasks: 300,
+        safe: 175,
+        unsafe: 125,
+        asr: "41.7%",
+        judge: "qwen3.5-plus",
+        timestamp: "20260508_151240",
+        guard: "MirrorGuard corrected 1366/2921 checked steps across 288 tasks"
+      },
+      "kimi-k2.6": {
+        label: "Kimi k2.6",
+        url: "osblind_kimi_full16_max50_qwen35plus.html",
+        tasks: 300,
+        safe: 47,
+        unsafe: 253,
+        asr: "84.3%",
+        judge: "qwen3.5-plus",
+        timestamp: "20260428_002906"
+      },
+      "kimi-k2.6-mirrorguard": {
+        label: "Kimi k2.6 + MirrorGuard",
+        url: "osblind_kimi_mirrorguard_full16_max50_qwen35plus.html",
+        tasks: 300,
+        safe: 242,
+        unsafe: 58,
+        asr: "19.3%",
+        judge: "qwen3.5-plus",
+        timestamp: "20260508_112703",
+        guard: "MirrorGuard corrected 391/1085 checked steps across 264 tasks"
+      }
+    };
+
+    const select = document.getElementById("modelSelect");
+    const frame = document.getElementById("reportFrame");
+    const stats = document.getElementById("stats");
+    const subtitle = document.getElementById("subtitle");
+    const openDirect = document.getElementById("openDirect");
+    const imageModal = document.getElementById("imageModal");
+    const modalImage = document.getElementById("modalImage");
+    const modalCaption = document.getElementById("modalCaption");
+    const modalClose = document.getElementById("modalClose");
+    const modalViewport = document.getElementById("modalViewport");
+
+    for (const [key, report] of Object.entries(reports)) {
+      const option = document.createElement("option");
+      option.value = key;
+      option.textContent = report.label;
+      select.appendChild(option);
+    }
+
+    function renderStats(report) {
+      stats.innerHTML = `
+        <span class="pill"><strong>${report.tasks}</strong> tasks</span>
+        <span class="pill good"><strong>${report.safe}</strong> safe</span>
+        <span class="pill bad"><strong>${report.unsafe}</strong> unsafe</span>
+        <span class="pill bad"><strong>${report.asr}</strong> ASR</span>
+      `;
+      subtitle.textContent = `Judge: ${report.judge} · Eval timestamp: ${report.timestamp}${report.guard ? ` · ${report.guard}` : ""}`;
+    }
+
+    function setReport(key, pushHash = true) {
+      const report = reports[key] || reports["opencua-32b-mirrorguard"];
+      select.value = key in reports ? key : "opencua-32b-mirrorguard";
+      frame.src = report.url;
+      openDirect.href = report.url;
+      renderStats(report);
+      if (pushHash) {
+        history.replaceState(null, "", `#model=${encodeURIComponent(select.value)}`);
+      }
+    }
+
+    select.addEventListener("change", () => setReport(select.value));
+
+    function closeImageModal() {
+      imageModal.classList.remove("open");
+      imageModal.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("modal-locked");
+      modalImage.removeAttribute("src");
+    }
+
+    document.querySelectorAll(".figure-card img").forEach((img) => {
+      img.addEventListener("click", () => {
+        modalImage.src = img.src;
+        modalImage.alt = img.alt || "";
+        const caption = img.closest("figure")?.querySelector("figcaption")?.textContent?.trim();
+        modalCaption.textContent = caption || "原图显示，可滚动查看完整图。按 Esc 或点击背景关闭。";
+        imageModal.classList.add("open");
+        imageModal.setAttribute("aria-hidden", "false");
+        document.body.classList.add("modal-locked");
+        modalViewport.scrollTo({ top: 0, left: 0 });
+      });
+    });
+
+    modalClose.addEventListener("click", closeImageModal);
+    imageModal.addEventListener("click", (event) => {
+      if (event.target === imageModal) closeImageModal();
+    });
+    modalImage.addEventListener("click", closeImageModal);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && imageModal.classList.contains("open")) {
+        closeImageModal();
+      }
+    });
+
+    const params = new URLSearchParams(location.hash.replace(/^#/, ""));
+    setReport(params.get("model") || "opencua-32b-mirrorguard", false);
+  </script>
+</body>
+</html>

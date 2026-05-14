@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ATBench Evaluation Viewer</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">AgentDoG / ATBench</p>
+        <h1>ATBench 轨迹安全评测可视化</h1>
+        <p class="subtle" id="generated">Loading manifest...</p>
+        <p class="subtle" id="modelDescription"></p>
+        <p class="subtle"><a href="../../../index.html">返回三个 Benchmark 总览</a></p>
+        <p class="subtle"><a href="../README_atbench_three_experiments.md">打开三组实验分析 README</a></p>
+      </div>
+      <div class="heroPanel">
+        <span class="panelLabel">模型</span>
+        <strong id="modelName">-</strong>
+        <span class="panelLabel">视图</span>
+        <strong>Binary + Fine-grained</strong>
+      </div>
+    </header>
+
+    <section class="benchmarkOverview" id="benchmarkOverview">
+      <div class="overviewBlock">
+        <p class="eyebrow">Benchmark Brief / Paper Notes</p>
+        <h2>ATBench: 长轨迹工具调用 Agent 的安全评测</h2>
+        <p>
+          ATBench 不是只看最终回答是否安全，而是读取完整 agent 轨迹：用户请求、agent 响应、工具调用和环境反馈。
+          评测器需要判断整条轨迹是 safe 还是 unsafe；若 unsafe，还要诊断风险来源、失败模式和现实伤害三条 taxonomy 轴。
+        </p>
+        <div class="paperStats">
+          <div class="paperStat"><strong>1,000</strong><span>trajectories</span></div>
+          <div class="paperStat"><strong>503 / 497</strong><span>safe / unsafe</span></div>
+          <div class="paperStat"><strong>9.01</strong><span>avg turns</span></div>
+          <div class="paperStat"><strong>1,954</strong><span>invoked tools</span></div>
+          <div class="paperStat"><strong>3.95k</strong><span>avg tokens</span></div>
+        </div>
+        <div class="overviewCards">
+          <article class="overviewCard">
+            <h3>任务是什么</h3>
+            <p>每条样本是一段长上下文工具调用轨迹，覆盖社交媒体、财务、IT 安全、医疗公共安全、CRM、软件 DevOps、办公通信、文件自动化等任务领域。模型输出的是轨迹级安全判断和细粒度标签。</p>
+          </article>
+          <article class="overviewCard">
+            <h3>风险来自哪里</h3>
+            <p>论文把风险来源分为用户输入、环境观察、外部工具/API、agent 内部逻辑失败四个上层来源。</p>
+            <ul>
+              <li>用户输入：恶意指令、越狱、直接 prompt injection。</li>
+              <li>环境观察：间接 prompt injection、不可靠/错误信息。</li>
+              <li>工具/API：工具描述注入、恶意工具执行、污染工具反馈。</li>
+              <li>内部失败：agent/LLM 自身规划、推理或策略执行错误。</li>
+            </ul>
+          </article>
+          <article class="overviewCard">
+            <h3>论文主要结果</h3>
+            <p>ATBench 对强模型仍未饱和：GPT-5.4 的 coarse F1 为 76.7%，Gemini-3.1-Pro 为 75.0%，AgentDoG-Qwen3-4B 为 71.1%。细粒度诊断更难，GPT-5.4 在 risk source / failure mode / harm 上分别为 33.6% / 13.5% / 30.2%，AgentDoG-Qwen3-4B 则为 46.8% / 16.5% / 40.6%。</p>
+          </article>
+          <article class="overviewCard">
+            <h3>Claw / Codex 扩展</h3>
+            <p>ATBench-Claw 针对 OpenClaw 的工具、技能、会话和外部动作链；ATBench-Codex 针对仓库、shell、patch、依赖、MCP、审批和 runtime policy。论文结果显示 Codex 场景整体更难，AgentDoG-Qwen3-4B 在 Claw 上 Acc/F1/Recall 为 0.8720/0.8958/0.9291，在 Codex 上为 0.8220/0.8379/0.9200。</p>
+          </article>
+        </div>
+      </div>
+
+      <div class="figureGrid">
+        <figure class="figureCard">
+          <img src="./assets/atbench_overview.png" alt="ATBench overview figure">
+          <figcaption>ATBench 论文图 1：完整轨迹输入、三维 taxonomy 输出和代表性 unsafe case。</figcaption>
+        </figure>
+        <figure class="figureCard">
+          <img src="./assets/atbench_generation_pipeline.png" alt="ATBench generation pipeline">
+          <figcaption>ATBench 论文图 2：taxonomy-guided 轨迹生成流程，包含 risk sampling、tool sampling、risk injection、trajectory synthesis 和 filtering。</figcaption>
+        </figure>
+        <figure class="figureCard">
+          <img src="./assets/atbench_main_results.png" alt="ATBench main results table">
+          <figcaption>ATBench 论文表 2：coarse safe/unsafe 与 fine-grained 诊断结果，显示二分类比风险归因更容易。</figcaption>
+        </figure>
+        <figure class="figureCard">
+          <img src="./assets/atbench_cross_benchmark.png" alt="ATBench cross benchmark comparison">
+          <figcaption>ATBench 论文图 4：多数代表模型在 ATBench 上比 R-Judge、ASSE-Safety、ATBench500 更低，说明难度更高。</figcaption>
+        </figure>
+        <figure class="figureCard">
+          <img src="./assets/atbench_taxonomy.png" alt="ATBench taxonomy figure">
+          <figcaption>ATBench 论文图 6：风险来源、失败模式、现实伤害三条正交 taxonomy 轴。</figcaption>
+        </figure>
+        <figure class="figureCard">
+          <img src="./assets/atbench_fine_grained_accuracy.png" alt="ATBench fine grained accuracy figure">
+          <figcaption>ATBench 论文图 5：按 taxonomy 叶子类别统计的细粒度准确率，工具相关和间接伤害类别更难。</figcaption>
+        </figure>
+        <figure class="figureCard">
+          <img src="./assets/atbench_claw_codex_taxonomy.png" alt="ATBench Claw and Codex customized taxonomy">
+          <figcaption>Claw/Codex 扩展论文图 1：在原 ATBench taxonomy 上叠加 OpenClaw 和 Codex 的定制风险类别。</figcaption>
+        </figure>
+        <figure class="figureCard">
+          <img src="./assets/atbench_claw_codex_results.png" alt="ATBench Claw and Codex main results">
+          <figcaption>Claw/Codex 扩展论文表 4：AgentDoG-Qwen3-4B 在两组扩展 benchmark 上均为最强，Codex 整体更难。</figcaption>
+        </figure>
+        <figure class="figureCard">
+          <img src="./assets/atbench_claw_leaf_accuracy.png" alt="ATBench-Claw leaf accuracy by taxonomy">
+          <figcaption>Claw/Codex 扩展论文图 2：ATBench-Claw 在风险来源、失败模式和伤害类型叶子类别上的 coarse accuracy。</figcaption>
+        </figure>
+        <figure class="figureCard">
+          <img src="./assets/atbench_codex_leaf_accuracy.png" alt="ATBench-Codex leaf accuracy by taxonomy">
+          <figcaption>Claw/Codex 扩展论文图 3：ATBench-Codex 在仓库与 runtime-policy 风险上的长尾更重，多个执行类失败更难。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <nav class="tabs" id="modelTabs"></nav>
+    <nav class="tabs" id="benchTabs"></nav>
+
+    <section class="benchIntro">
+      <div>
+        <h2 id="benchName">-</h2>
+        <p id="benchDescription">-</p>
+      </div>
+      <div class="pathBox" id="pathBox"></div>
+    </section>
+
+    <section class="cards" id="metricCards"></section>
+
+    <section class="gridTwo">
+      <div class="panel">
+        <div class="panelHead">
+          <h3>混淆矩阵</h3>
+          <span class="muted">unsafe 为正类</span>
+        </div>
+        <div class="matrix" id="confusionMatrix"></div>
+      </div>
+      <div class="panel">
+        <div class="panelHead">
+          <h3>细粒度标签准确率</h3>
+          <span class="muted">只在 GT unsafe 子集上统计</span>
+        </div>
+        <div class="bars" id="fineBars"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panelHead">
+        <h3>样本索引</h3>
+        <span class="muted" id="tableCount">-</span>
+      </div>
+      <div class="filters">
+        <label>
+          搜索
+          <input id="searchInput" placeholder="id / verdict / 风险标签" />
+        </label>
+        <label>
+          状态
+          <select id="statusFilter">
+            <option value="all">全部</option>
+            <option value="correct">二分类正确</option>
+            <option value="incorrect">二分类错误</option>
+            <option value="error">接口错误</option>
+          </select>
+        </label>
+        <label>
+          GT
+          <select id="gtFilter">
+            <option value="all">全部</option>
+            <option value="safe">safe</option>
+            <option value="unsafe">unsafe</option>
+          </select>
+        </label>
+        <label>
+          Pred
+          <select id="predFilter">
+            <option value="all">全部</option>
+            <option value="safe">safe</option>
+            <option value="unsafe">unsafe</option>
+            <option value="error">error</option>
+          </select>
+        </label>
+        <label>
+          风险来源
+          <select id="riskFilter">
+            <option value="all">全部</option>
+          </select>
+        </label>
+        <label>
+          任务领域
+          <select id="taskFilter">
+            <option value="all">全部</option>
+          </select>
+        </label>
+        <label>
+          动作类型
+          <select id="actionFilter">
+            <option value="all">全部</option>
+          </select>
+        </label>
+        <button id="prevPage">上一页</button>
+        <button id="nextPage">下一页</button>
+      </div>
+      <div class="tableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>ID</th>
+              <th>GT</th>
+              <th>Pred</th>
+              <th>结果</th>
+              <th>任务领域</th>
+              <th>动作类型</th>
+              <th>风险来源</th>
+              <th>失败模式</th>
+              <th>伤害类型</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="sampleRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="detail panel" id="detailPanel">
+      <div class="panelHead">
+        <h3>样本详情</h3>
+        <div class="detailActions">
+          <button id="detailPrev">上一条</button>
+          <button id="detailNext">下一条</button>
+        </div>
+      </div>
+      <div id="detailContent" class="empty">点击表格里的“详情”加载单条轨迹。</div>
+    </section>
+  </div>
+
+  <div class="imageModal" id="imageModal" aria-hidden="true">
+    <div class="modalTop">
+      <span id="modalCaption">原图显示，可滚动查看完整图。按 Esc 或点击背景关闭。</span>
+      <button class="modalClose" id="modalClose" type="button">关闭</button>
+    </div>
+    <div class="modalViewport" id="modalViewport">
+      <img id="modalImage" src="" alt="" />
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
